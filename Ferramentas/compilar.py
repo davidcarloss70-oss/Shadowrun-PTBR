@@ -1,4 +1,6 @@
-"""Primeiro lote PT-BR de Shadowrun (USA) para Mega Drive, revisão MK-1352."""
+"""Tradução PT-BR de Shadowrun (USA) para Mega Drive, revisão MK-1352."""
+import campanha
+import unicodedata
 import hashlib
 import json
 import struct
@@ -9,11 +11,11 @@ SHA='92a614491fc3ea12a6df32459cce08b48574b7b814e244c07eb860dc5c6edb7e'
 TEXT=ROOT/'Textos/abertura.json'
 SOURCE=ROOT/'ROM/Shadowrun (USA).md'
 BIN=ROOT/'ROM/Shadowrun-PTBR.bin'
-IPS=ROOT/'Patches/Shadowrun-PTBR-abertura.ips'
-SLOTS=dict(zip('ãéáçíúê','@=+*#;&'))
+IPS=ROOT/'Patches/Shadowrun-PTBR.ips'
+SLOTS=dict(zip('ãéáçíúêóõ','@=+*#;&"('))
 BASE=0x1ffe36
-# Apenas para o menu de início e as cenas do prólogo.
-CALLS=(0x590b0,0x59d7c,0x5aad8,0x5af9c)
+# Preserva a tela de direitos autorais, que usa os parênteses originais.
+CALLS=(0xc94c,0xd014,0xdb30,0x10d82,0x1f252,0x56b40,0x5c3c0,0x5c420,0x5d202,0x590b0,0x59d7c,0x5aad8,0x5af9c)
 MENUS={'principal':(0xc1418,14),'dispensar':(0xc1499,13),'inicio':(0x1b6498,14),'classe':(0x1b64cf,11),'slots':(0x1b6518,6),
        'vazio':(0x1b6527,22),'carregado':(0x1b6577,22)}
 START,END=0x5b7d8,0x5ba4c
@@ -56,12 +58,12 @@ def install_font(data,out):
         pos=0xc1320+2*(ord(ch)-32-4*(ord(ch)>=93))
         return int.from_bytes(data[pos:pos+2],'big')
     payload=bytearray()
-    for ch,base in zip(SLOTS,'aeaciue'):
+    for ch,base in zip(SLOTS,'aeaciueoo'):
         i=(tile(base)-0x5ab)*32
         glyph=raw[i:i+32]
         if ch=='ç':
             glyph[28:32]=bytes.fromhex('000bb000')
-        elif ch=='ã':
+        elif ch in 'ãõ':
             glyph[:8]=bytes.fromhex('00bb00b0 0b00bb00')
         elif ch=='ê':
             glyph[:8]=bytes.fromhex('000bb000 00b00b00')
@@ -69,7 +71,7 @@ def install_font(data,out):
             glyph[:8]=bytes.fromhex('0000bb00 000bb000')
         payload+=word(tile(SLOTS[ch])*32)+glyph
     # 68000. Chama a carga normal da fonte e envia os novos glifos à VRAM.
-    # Preserva SR, D0–D2 e A0. O jogo recarrega a fonte original fora do prólogo.
+    # Preserva SR, D0–D2 e A0.
     code=bytearray.fromhex('4eb9 0000c0c2 40e7 46fc2700 48e7 e080 207c 00000000')
     code+=bytes([0x72,len(SLOTS)-1])
     next_char=len(code)
@@ -87,6 +89,16 @@ def install_font(data,out):
     for p in CALLS:
         if data[p:p+6]!=bytes.fromhex('4eb9 0000c0c2'): raise ValueError('Carga de fonte inesperada')
         out[p+2:p+6]=longword(BASE)
+
+    if data[0x28bc:0x28c2]!=bytes.fromhex('4ef9 0000c0c2'):
+        raise ValueError('Salto de fonte inesperado')
+    out[0x28be:0x28c2]=longword(BASE)
+
+def mensagem(s):
+    # A fonte tem menos posições que o alfabeto português completo.
+    s=s.translate(str.maketrans({'"':"'",'&':'e',';':',','#':'N','(':' ',')':' '}))
+    s=''.join(c if c in SLOTS else unicodedata.normalize('NFD',c)[0] for c in s)
+    return b'\x80'.join(encode(linha) for linha in s.split('\n'))
 
 def build(data,tr):
     if hashlib.sha256(data).hexdigest()!=SHA: raise ValueError('ROM incompatível')
@@ -132,7 +144,7 @@ def build(data,tr):
             a=addr+(width+1)*i
             if len(s)>width or data[a+width]!=255:raise ValueError('Campo inválido: '+s)
             out[a:a+width]=align(s,width).encode('ascii')
-    addresses={'c567e','c56a5','c56c9','c56e7','d198c','d19a8','d19b0','d1f58','116962','1167eb','1168a3','1168fc','1169b8','1169e9','103a17','104feb','103a55','f4134','103a7a','103b93','103bbf','f41a1','f4241','f42c1','c1471','c2896','c28e4'}
+    addresses={'c567e','c56a5','c56c9','c56e7','d198c','d19a8','d19b0','d1f58','c1471'}
     if set(tr['textos'])!=addresses: raise ValueError("Endereços de diálogo alterados")
     for key,s in tr['textos'].items():
         a=int(key,16)
@@ -148,6 +160,23 @@ def build(data,tr):
         if len(s)>18 or data[a+18]!=255:raise ValueError('Nome de destino inválido')
         out[a:a+18]=s.center(18).encode('ascii')
     out[0xfe5cc:0xfe5d0]=b'MAIS'
+    interface=json.loads((ROOT/'Textos/interface.json').read_text(encoding='utf-8-sig'))
+    for chave, texto in interface.items():
+        a=int(chave,16)
+        b=data.index(255,a)
+        linhas=data[a:b].split(b'\x80')
+        partes=[]
+        for original,pt in zip(linhas,texto.split('\n'),strict=True):
+            if b'[' in original:
+                if original.decode('ascii')!=pt: raise ValueError('Moldura alterada: '+chave)
+                partes.append(original)
+            else:
+                partes.append(mensagem(pt))
+        raw=b'\x80'.join(partes)
+        if len(raw)>b-a or out[a:b]!=data[a:b]:
+            raise ValueError('Campo de interface inválido: '+chave)
+        out[a:b]=raw.ljust(b-a,b'\xff')
+    campanha.aplicar(data,out,mensagem)
     if len(out)!=len(data): raise ValueError('Tamanho incorreto')
     out[398:400]=word(sum(x[0] for x in struct.iter_unpack('>H',out[512:]))&0xffff)
     return bytes(out)
