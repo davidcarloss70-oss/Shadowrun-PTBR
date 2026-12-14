@@ -12,7 +12,7 @@ TEXT=ROOT/'Textos/abertura.json'
 SOURCE=ROOT/'ROM/Shadowrun (USA).md'
 BIN=ROOT/'ROM/Shadowrun-PTBR.bin'
 IPS=ROOT/'Patches/Shadowrun-PTBR.ips'
-SLOTS=dict(zip('ãéáçíúêóõ','@=+*#;&"('))
+SLOTS=dict(zip('ãéáçíúêóõà','@=+*#;&"(/'))
 BASE=0x1ffe36
 # Preserva a tela de direitos autorais, que usa os parênteses originais.
 CALLS=(0xc94c,0xd014,0xdb30,0x10d82,0x1f252,0x56b40,0x5c3c0,0x5c420,0x5d202,0x590b0,0x59d7c,0x5aad8,0x5af9c)
@@ -58,13 +58,15 @@ def install_font(data,out):
         pos=0xc1320+2*(ord(ch)-32-4*(ord(ch)>=93))
         return int.from_bytes(data[pos:pos+2],'big')
     payload=bytearray()
-    for ch,base in zip(SLOTS,'aeaciueoo'):
+    for ch,base in zip(SLOTS,'aeaciueooa'):
         i=(tile(base)-0x5ab)*32
         glyph=raw[i:i+32]
         if ch=='ç':
             glyph[28:32]=bytes.fromhex('000bb000')
         elif ch in 'ãõ':
             glyph[:8]=bytes.fromhex('00bb00b0 0b00bb00')
+        elif ch=='à':
+            glyph[:8]=bytes.fromhex('00bb0000 000bb000')
         elif ch=='ê':
             glyph[:8]=bytes.fromhex('000bb000 00b00b00')
         else:
@@ -98,9 +100,9 @@ def mensagem(s):
     # A fonte tem menos posições que o alfabeto português completo.
     s=s.translate(str.maketrans({'"':"'",'&':'e',';':',','#':'N','(':' ',')':' '}))
     s=''.join(c if c in SLOTS else unicodedata.normalize('NFD',c)[0] for c in s)
-    return b'\x80'.join(encode(linha) for linha in s.split('\n'))
+    return b'\x80'.join(b'{'.join(encode(p) for p in linha.split('{')) for linha in s.split('\n'))
 
-def build(data,tr):
+def build(data,tr,*,registros=None,interface=None):
     if hashlib.sha256(data).hexdigest()!=SHA: raise ValueError('ROM incompatível')
     out=bytearray(data)
     install_font(data,out)
@@ -143,14 +145,14 @@ def build(data,tr):
         for i,s in zip(range(n),tr[name],strict=True):
             a=addr+(width+1)*i
             if len(s)>width or data[a+width]!=255:raise ValueError('Campo inválido: '+s)
-            out[a:a+width]=align(s,width).encode('ascii')
+            out[a:a+width]=mensagem(align(s,width))
     addresses={'c567e','c56a5','c56c9','c56e7','d198c','d19a8','d19b0','d1f58','c1471'}
     if set(tr['textos'])!=addresses: raise ValueError("Endereços de diálogo alterados")
     for key,s in tr['textos'].items():
         a=int(key,16)
         b=data.index(255,a)
         src=data[a:b]
-        raw=s.encode('ascii').replace(b'\n',b'\x80')
+        raw=mensagem(s)
         if src.count(128)!=raw.count(128) or raw.count(b'<')!=src.count(b'<') or raw.count(b'>')!=src.count(b'>'):
             raise ValueError('Marcadores incorretos em '+key)
         if len(raw)>b-a: raise ValueError(f'{key} excede o limite em {len(raw)-b+a} bytes')
@@ -158,16 +160,16 @@ def build(data,tr):
     for i,s in zip(range(7),tr['mapa'],strict=True):
         a=0xd446e+i*30
         if len(s)>18 or data[a+18]!=255:raise ValueError('Nome de destino inválido')
-        out[a:a+18]=s.center(18).encode('ascii')
+        out[a:a+18]=mensagem(s.center(18))
     out[0xfe5cc:0xfe5d0]=b'MAIS'
-    interface=json.loads((ROOT/'Textos/interface.json').read_text(encoding='utf-8-sig'))
+    if interface is None: interface=json.loads((ROOT/'Textos/interface.json').read_text(encoding='utf-8-sig'))
     for chave, texto in interface.items():
         a=int(chave,16)
         b=data.index(255,a)
         linhas=data[a:b].split(b'\x80')
         partes=[]
         for original,pt in zip(linhas,texto.split('\n'),strict=True):
-            if b'[' in original:
+            if b'[' in original or b'{' in original:
                 if original.decode('ascii')!=pt: raise ValueError('Moldura alterada: '+chave)
                 partes.append(original)
             else:
@@ -176,7 +178,7 @@ def build(data,tr):
         if len(raw)>b-a or out[a:b]!=data[a:b]:
             raise ValueError('Campo de interface inválido: '+chave)
         out[a:b]=raw.ljust(b-a,b'\xff')
-    campanha.aplicar(data,out,mensagem)
+    campanha.aplicar(data,out,mensagem,registros)
     if len(out)!=len(data): raise ValueError('Tamanho incorreto')
     out[398:400]=word(sum(x[0] for x in struct.iter_unpack('>H',out[512:]))&0xffff)
     return bytes(out)

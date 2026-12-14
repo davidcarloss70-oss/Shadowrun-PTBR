@@ -14,15 +14,19 @@ Use a ROM americana especificada no [guia](../README.md) e comece em um espaço 
 | Outras classes | Chegar à ficha do Decker e à do Xamã Jacaré | 37–38 |
 | Jump House | Falar com Gunderson, pedir trabalho, aceitar a escolta e conferir o caderno | 39–45 |
 | Ermos de Redmond | Conferir as entradas do bar, da loja, da estufa e do prédio abandonado | 46–50 |
+| Reinício | Restaurar a memória de cartucho em outra execução do emulador e conferir a ficha | 51–53 |
+| Fonte | Mostrar os dez glifos no menu de uma ROM temporária criada pelo editor | 54 |
+
+A captura 54 é um teste de fonte. O título normal do menu aparece na captura 02.
 
 ## Ainda em aberto
 
-- [ ] Reiniciar o emulador e carregar um save gravado no cartucho virtual.
+- [ ] Repetir a gravação e a leitura nos dois espaços durante uma campanha longa.
 - [ ] Concluir a escolta e conferir pagamento, experiência e encerramento no caderno.
 - [ ] Conferir entregas, trabalhos da Matrix e pagamentos variáveis.
 - [ ] Verificar contratações, preços, hotéis, hospital, magias e evolução.
 - [ ] Jogar as investigações, os eventos de fim de campanha e os créditos.
-- [ ] Revisar as entradas automáticas em contexto, com atenção a pronomes, gírias e nomes próprios.
+- [ ] Conferir as falas revisadas em contexto, com atenção a pronomes, gírias e nomes próprios.
 - [ ] Conferir quadros de diálogo longos, bordas do mapa e símbolos no lugar de letras.
 
 Para cada erro, anote o trecho exibido, o texto sugerido, o local, a classe e como chegar à tela. Uma captura ajuda a verificar o limite de espaço.

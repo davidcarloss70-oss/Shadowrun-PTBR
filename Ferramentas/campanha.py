@@ -25,6 +25,8 @@ def aplicar(data, out, codificar, registros=None):
         fim = data.index(255, a) + 1
         original = data[a:fim-1]
         novo = codificar(item['pt'])
+        if any(0xc2700<=p<0xc2900 for p in item['ponteiros']) and max(map(len,novo.split(bytes([128]))))>24:
+            raise ValueError(f'Limite de 24 colunas no caderno em {a:x}')
         if not novo or re.findall(b'[<>$]', original) != re.findall(b'[<>$]', novo):
             raise ValueError(f'Marcadores em {a:x}')
         if a in VALORES and moeda(original) != moeda(novo):

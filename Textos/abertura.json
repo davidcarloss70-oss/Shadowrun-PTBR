@@ -61,7 +61,7 @@
     "Itens do grupo",
     "Cyberdeck",
     "Dispensar",
-    "Salvar/Abrir"
+    "Salvar e ler"
   ],
   "dispensar": [
     " Dispensar",
@@ -82,7 +82,7 @@
     "c1471": "Nenhum item do\ngrupo na mochila.",
     "c567e": "   Caderno\n\n\nTrabalho\n\nDicas e pistas",
     "c56a5": "Contatos",
-    "c56c9": "Dicas/Pistas",
+    "c56c9": "Dicas",
     "c56e7": " Sem trabalho ativo\n   no momento.\n\nProcure um bico!",
     "d198c": "Corpo      0%\nMente      0%",
     "d19a8": "Atq\nDef",
@@ -96,7 +96,7 @@
     "Cyberware",
     "Magia",
     "Agenda pessoal",
-    "Equipar/Remover",
+    "Equipar e tirar",
     "Descartar",
     "Trocar",
     "Cancelar",
