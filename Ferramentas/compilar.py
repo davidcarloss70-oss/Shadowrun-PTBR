@@ -180,6 +180,8 @@ def build(data,tr,*,registros=None,interface=None):
         out[a:b]=raw.ljust(b-a,b'\xff')
     campanha.aplicar(data,out,mensagem,registros)
     if len(out)!=len(data): raise ValueError('Tamanho incorreto')
+    import credito
+    credito.aplicar(out, 0xfa000)
     out[398:400]=word(sum(x[0] for x in struct.iter_unpack('>H',out[512:]))&0xffff)
     return bytes(out)
 

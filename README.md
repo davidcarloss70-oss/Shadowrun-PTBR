@@ -22,8 +22,8 @@ O repositório distribui o patch, os textos em português, as ferramentas e as c
 | Tamanho da ROM antes e depois | 2.097.152 bytes |
 | CRC32 original | `FBB92909` |
 | SHA-256 original | `92a614491fc3ea12a6df32459cce08b48574b7b814e244c07eb860dc5c6edb7e` |
-| SHA-256 da ROM traduzida | `2a56f720a0e92f623f9524099f9237094b5b17dda5dbc241f8d359a7178299ff` |
-| SHA-256 do IPS | `9ebdbf9766e715e1c403ac1f8ea807ee4850219632bbcfb8871cb7230896fd8b` |
+| SHA-256 da ROM traduzida | `96c102892337f14e82f5a7e2bc0741d5ef0a061a343f71f3c341fa72b92447b4` |
+| SHA-256 do IPS | `360d7b10b59717164293ee7b042c2b9840d89c3a389a4f7ab8a708eb6e9a8601` |
 
 ## O que foi traduzido
 
@@ -85,3 +85,9 @@ O resultado fica em `dist/`. O comando inclui apenas os arquivos JSON de traduç
 ## Créditos
 
 Projeto e coordenação de [davidcarloss70-oss](https://github.com/davidcarloss70-oss). Extração, programação, tradução, revisão e testes com assistência do ChatGPT/Codex. O Argos Translate foi usado localmente para uma primeira tradução de parte dos textos. Projeto de fãs, sem vínculo oficial com os titulares dos direitos do jogo.
+
+## Crédito na abertura
+
+A versão atual do patch mostra [davidcarloss70-oss](https://github.com/davidcarloss70-oss) por cerca de dois segundos antes da abertura original. Para obter a atualização, aplique o IPS atual à ROM original limpa.
+
+![Crédito da tradução](credito.png)
